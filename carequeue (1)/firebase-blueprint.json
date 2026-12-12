@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "AdminStaff": {
+      "title": "AdminStaff",
+      "description": "Authorized hospital staff administrator profile verified via Company ID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the staff member" },
+        "staffName": { "type": "string", "description": "Full name of the staff member" },
+        "companyId": { "type": "string", "description": "Hospital company ID number" },
+        "role": { "type": "string", "enum": ["ADMIN"], "description": "Staff role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "staffName", "companyId", "role", "createdAt", "updatedAt"]
+    },
+    "DutyLog": {
+      "title": "DutyLog",
+      "description": "Immutable staff duty shift log recorded on admin login and logout.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "description": "Firebase Auth UID of the staff member" },
+        "staffName": { "type": "string", "description": "Immutable staff name at login" },
+        "companyId": { "type": "string", "description": "Immutable hospital company ID at login" },
+        "status": { "type": "string", "enum": ["ON_DUTY", "COMPLETED"], "description": "Shift status" },
+        "loginAt": { "type": "string", "format": "date-time", "description": "Immutable server timestamp recorded at login" },
+        "logoutAt": { "type": "string", "format": "date-time", "description": "Server timestamp recorded at logout" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["adminUid", "staffName", "companyId", "status", "loginAt", "createdAt", "updatedAt"]
+    },
+    "PatientAccount": {
+      "title": "PatientAccount",
+      "description": "Patient registration profile including PWD/Senior Citizen verification details.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the patient" },
+        "fullName": { "type": "string", "description": "Patient full name" },
+        "patientType": { "type": "string", "enum": ["NORMAL", "PWD", "SENIOR_CITIZEN"], "description": "Patient classification" },
+        "idNumber": { "type": "string", "description": "Validated PWD or Senior Citizen ID number" },
+        "idPhotoPreview": { "type": "string", "description": "Compressed Base64 thumbnail of uploaded ID card" },
+        "idPhotoName": { "type": "string", "description": "Original display name of uploaded ID photo" },
+        "verificationStatus": { "type": "string", "enum": ["NOT_REQUIRED", "PENDING", "VERIFIED", "REJECTED"], "description": "ID verification state" },
+        "contactNumber": { "type": "string", "description": "Optional patient phone number" },
+        "notes": { "type": "string", "description": "Optional administrative or accessibility notes" },
+        "accountActive": { "type": "boolean", "description": "Whether the patient account is active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "fullName", "patientType", "verificationStatus", "accountActive", "createdAt", "updatedAt"]
+    },
+    "QueueTicket": {
+      "title": "QueueTicket",
+      "description": "Individual patient queue ticket for a hospital department.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owning patient or creator UID" },
+        "patientName": { "type": "string", "description": "Patient display name" },
+        "patientType": { "type": "string", "enum": ["NORMAL", "PWD", "SENIOR_CITIZEN"], "description": "Patient classification" },
+        "serviceId": { "type": "string", "description": "Service identifier" },
+        "serviceName": { "type": "string", "description": "Hospital service name" },
+        "serviceCategory": { "type": "string", "enum": ["PEAK_MORNING", "WALK_IN", "APPOINTMENT"], "description": "Service queue category" },
+        "ticketNumber": { "type": "string", "description": "Human-readable queue ticket number" },
+        "queueOrder": { "type": "integer", "description": "Sortable queue position number" },
+        "priorityLevel": { "type": "string", "enum": ["EMERGENCY", "PRIORITY_PWD_SENIOR", "STANDARD"], "description": "Queue priority tier" },
+        "status": { "type": "string", "enum": ["WAITING", "SERVING", "COMPLETED", "CANCELLED"], "description": "Ticket lifecycle status" },
+        "assignedCounter": { "type": "string", "description": "Counter or room window assigned by staff" },
+        "appointmentSlot": { "type": "string", "description": "Optional scheduled slot for appointment services" },
+        "notes": { "type": "string", "description": "Optional visit or staff notes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "patientName", "patientType", "serviceId", "serviceName", "serviceCategory", "ticketNumber", "queueOrder", "priorityLevel", "status", "createdAt", "updatedAt"]
+    },
+    "ServiceQueueSummary": {
+      "title": "ServiceQueueSummary",
+      "description": "Non-PII live counter and waiting count per hospital service.",
+      "type": "object",
+      "properties": {
+        "serviceId": { "type": "string", "description": "Hospital service ID" },
+        "serviceName": { "type": "string", "description": "Hospital service display name" },
+        "nowServingNumber": { "type": "string", "description": "Ticket currently being served" },
+        "nextTicketSeq": { "type": "integer", "description": "Monotonic counter for issuing ticket numbers" },
+        "waitingCount": { "type": "integer", "description": "Current waiting patient count" },
+        "departmentAvailable": { "type": "boolean", "description": "Whether the hospital department is currently available" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["serviceId", "serviceName", "nowServingNumber", "nextTicketSeq", "waitingCount", "updatedAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Global queuing system settings managed by hospital administrators.",
+      "type": "object",
+      "properties": {
+        "peakHoursLabel": { "type": "string", "description": "Peak morning advisory window" },
+        "priorityLaneEnabled": { "type": "boolean", "description": "Whether PWD and Senior priority lane is active" },
+        "walkInOpen": { "type": "boolean", "description": "Whether walk-in queuing is currently open" },
+        "maxDailyPerService": { "type": "integer", "description": "Daily ticket cap per service" },
+        "appointmentGraceMinutes": { "type": "integer", "description": "Appointment check-in grace period in minutes" },
+        "announcementBanner": { "type": "string", "description": "Hospital-wide patient announcement message" },
+        "updatedByUid": { "type": "string", "description": "UID of last admin who updated settings" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["peakHoursLabel", "priorityLaneEnabled", "walkInOpen", "maxDailyPerService", "appointmentGraceMinutes", "announcementBanner", "updatedByUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminStaff" },
+      "description": "Verified hospital staff admin records."
+    },
+    "/duty_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DutyLog" },
+      "description": "Immutable staff duty logs recorded at admin login and logout."
+    },
+    "/patients/{patientUid}": {
+      "schema": { "$ref": "#/entities/PatientAccount" },
+      "description": "Patient account profiles with PWD/Senior verification info."
+    },
+    "/queues/{ticketId}": {
+      "schema": { "$ref": "#/entities/QueueTicket" },
+      "description": "Patient queue tickets isolated per owner and accessible to admins."
+    },
+    "/service_queues/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceQueueSummary" },
+      "description": "Aggregate non-PII queue counters per hospital service."
+    },
+    "/system_settings/{configId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "System-wide queuing settings managed by administrators."
+    }
+  }
+}

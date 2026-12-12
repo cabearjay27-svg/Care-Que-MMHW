@@ -1,0 +1,6 @@
+{
+  "name": "CareQueue",
+  "description": "Hospital & clinic queuing system with Admin and senior-friendly Patient portals, PWD/Senior ID verification, duty logs, and live service queues.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

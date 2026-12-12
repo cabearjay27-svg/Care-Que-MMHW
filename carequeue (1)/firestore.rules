@@ -1,0 +1,307 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email == 'cabearjay27@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidAdminStaff(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 100 &&
+             data.companyId is string && data.companyId.size() >= 2 && data.companyId.size() <= 40 &&
+             data.role == 'ADMIN' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDutyLog(data) {
+      return data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 100 &&
+             data.companyId is string && data.companyId.size() >= 2 && data.companyId.size() <= 40 &&
+             data.status in ['ON_DUTY', 'COMPLETED'] &&
+             isValidTimestamp(data.loginAt) &&
+             (!('logoutAt' in data) || isValidTimestamp(data.logoutAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPatientAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.patientType in ['NORMAL', 'PWD', 'SENIOR_CITIZEN'] &&
+             data.verificationStatus in ['NOT_REQUIRED', 'PENDING', 'VERIFIED', 'REJECTED'] &&
+             data.accountActive is bool &&
+             (!('idNumber' in data) || (data.idNumber is string && data.idNumber.size() <= 50)) &&
+             (!('idPhotoPreview' in data) || (data.idPhotoPreview is string && data.idPhotoPreview.size() <= 90000)) &&
+             (!('idPhotoName' in data) || (data.idPhotoName is string && data.idPhotoName.size() <= 160)) &&
+             (!('contactNumber' in data) || (data.contactNumber is string && data.contactNumber.size() <= 40)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQueueTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.patientName is string && data.patientName.size() >= 2 && data.patientName.size() <= 100 &&
+             data.patientType in ['NORMAL', 'PWD', 'SENIOR_CITIZEN'] &&
+             data.serviceId is string && data.serviceId.size() >= 2 && data.serviceId.size() <= 64 &&
+             data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 140 &&
+             data.serviceCategory in ['PEAK_MORNING', 'WALK_IN', 'APPOINTMENT'] &&
+             data.ticketNumber is string && data.ticketNumber.size() >= 2 && data.ticketNumber.size() <= 24 &&
+             data.queueOrder is int && data.queueOrder >= 0 && data.queueOrder <= 1000000 &&
+             data.priorityLevel in ['EMERGENCY', 'PRIORITY_PWD_SENIOR', 'STANDARD'] &&
+             data.status in ['WAITING', 'SERVING', 'COMPLETED', 'CANCELLED'] &&
+             (!('assignedCounter' in data) || (data.assignedCounter is string && data.assignedCounter.size() <= 60)) &&
+             (!('appointmentSlot' in data) || (data.appointmentSlot is string && data.appointmentSlot.size() <= 80)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidServiceQueueSummary(data) {
+      return data.serviceId is string && data.serviceId.size() >= 2 && data.serviceId.size() <= 64 &&
+             data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 140 &&
+             data.nowServingNumber is string && data.nowServingNumber.size() >= 1 && data.nowServingNumber.size() <= 24 &&
+             data.nextTicketSeq is int && data.nextTicketSeq >= 0 && data.nextTicketSeq <= 1000000 &&
+             data.waitingCount is int && data.waitingCount >= 0 && data.waitingCount <= 100000 &&
+             (!('departmentAvailable' in data) || data.departmentAvailable is bool) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSystemSettings(data) {
+      return data.peakHoursLabel is string && data.peakHoursLabel.size() >= 3 && data.peakHoursLabel.size() <= 80 &&
+             data.priorityLaneEnabled is bool &&
+             data.walkInOpen is bool &&
+             data.maxDailyPerService is int && data.maxDailyPerService >= 10 && data.maxDailyPerService <= 5000 &&
+             data.appointmentGraceMinutes is int && data.appointmentGraceMinutes >= 5 && data.appointmentGraceMinutes <= 180 &&
+             data.announcementBanner is string && data.announcementBanner.size() <= 400 &&
+             data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(adminUid) &&
+                       request.auth.uid == adminUid &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'staffName', 'companyId', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'staffName', 'companyId', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidAdminStaff(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(adminUid) &&
+                       request.auth.uid == adminUid &&
+                       isValidAdminStaff(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().role == existing().role &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['staffName', 'companyId', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /duty_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(logId) &&
+                       incoming().adminUid == request.auth.uid &&
+                       incoming().status == 'ON_DUTY' &&
+                       !('logoutAt' in incoming()) &&
+                       incoming().keys().hasAll(['adminUid', 'staffName', 'companyId', 'status', 'loginAt', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['adminUid', 'staffName', 'companyId', 'status', 'loginAt', 'createdAt', 'updatedAt']) &&
+                       isValidDutyLog(incoming());
+
+      // Immutable staffName, companyId, loginAt, and createdAt; only logoutAt & status -> COMPLETED once
+      allow update: if isAdmin() &&
+                       isValidId(logId) &&
+                       isValidDutyLog(incoming()) &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().staffName == existing().staffName &&
+                       incoming().companyId == existing().companyId &&
+                       incoming().loginAt == existing().loginAt &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'ON_DUTY' &&
+                       incoming().status == 'COMPLETED' &&
+                       ('logoutAt' in incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'logoutAt', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /patients/{patientUid} {
+      allow get: if isSignedIn() && isValidId(patientUid) && (request.auth.uid == patientUid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(patientUid) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'patientType', 'verificationStatus', 'accountActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'patientType', 'idNumber', 'idPhotoPreview', 'idPhotoName', 'verificationStatus', 'contactNumber', 'notes', 'accountActive', 'createdAt', 'updatedAt']) &&
+                       isValidPatientAccount(incoming()) &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == patientUid &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().accountActive == true &&
+                           (
+                             (incoming().patientType == 'NORMAL' && incoming().verificationStatus == 'NOT_REQUIRED') ||
+                             (incoming().patientType in ['PWD', 'SENIOR_CITIZEN'] && incoming().verificationStatus == 'PENDING')
+                           )
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(patientUid) &&
+                       isValidPatientAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == patientUid &&
+                           incoming().accountActive == existing().accountActive &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'patientType', 'idNumber', 'idPhotoPreview', 'idPhotoName', 'verificationStatus', 'contactNumber', 'notes', 'updatedAt']) &&
+                           (
+                             (incoming().patientType == 'NORMAL' && incoming().verificationStatus == 'NOT_REQUIRED') ||
+                             (incoming().patientType in ['PWD', 'SENIOR_CITIZEN'] && incoming().verificationStatus == 'PENDING')
+                           )
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(patientUid);
+    }
+
+    function isDepartmentAvailable(serviceId) {
+      return !exists(/databases/$(database)/documents/service_queues/$(serviceId)) ||
+             !('departmentAvailable' in get(/databases/$(database)/documents/service_queues/$(serviceId)).data) ||
+             get(/databases/$(database)/documents/service_queues/$(serviceId)).data.departmentAvailable == true;
+    }
+
+    match /queues/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       incoming().keys().hasAll(['userId', 'patientName', 'patientType', 'serviceId', 'serviceName', 'serviceCategory', 'ticketNumber', 'queueOrder', 'priorityLevel', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'patientName', 'patientType', 'serviceId', 'serviceName', 'serviceCategory', 'ticketNumber', 'queueOrder', 'priorityLevel', 'status', 'assignedCounter', 'appointmentSlot', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidQueueTicket(incoming()) &&
+                       isDepartmentAvailable(incoming().serviceId) &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().userId == request.auth.uid &&
+                           incoming().status == 'WAITING'
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       isValidQueueTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().status == 'WAITING' &&
+                           incoming().status == 'CANCELLED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    match /service_queues/{serviceId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(serviceId) &&
+                       incoming().serviceId == serviceId &&
+                       incoming().keys().hasAll(['serviceId', 'serviceName', 'nowServingNumber', 'nextTicketSeq', 'waitingCount', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['serviceId', 'serviceName', 'nowServingNumber', 'nextTicketSeq', 'waitingCount', 'departmentAvailable', 'updatedAt']) &&
+                       isValidServiceQueueSummary(incoming()) &&
+                       (isAdmin() || !('departmentAvailable' in incoming()) || incoming().departmentAvailable == true);
+
+      allow update: if isSignedIn() &&
+                       isValidId(serviceId) &&
+                       isValidServiceQueueSummary(incoming()) &&
+                       incoming().serviceId == existing().serviceId &&
+                       (
+                         isAdmin() ||
+                         (
+                           (!('departmentAvailable' in existing()) || existing().departmentAvailable == true) &&
+                           incoming().serviceName == existing().serviceName &&
+                           incoming().nowServingNumber == existing().nowServingNumber &&
+                           incoming().nextTicketSeq >= existing().nextTicketSeq &&
+                           incoming().nextTicketSeq <= existing().nextTicketSeq + 1 &&
+                           incoming().waitingCount >= 0 &&
+                           incoming().waitingCount <= existing().waitingCount + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['nextTicketSeq', 'waitingCount', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if false;
+    }
+
+    match /system_settings/{configId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       configId == 'config' &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['peakHoursLabel', 'priorityLaneEnabled', 'walkInOpen', 'maxDailyPerService', 'appointmentGraceMinutes', 'announcementBanner', 'updatedByUid', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['peakHoursLabel', 'priorityLaneEnabled', 'walkInOpen', 'maxDailyPerService', 'appointmentGraceMinutes', 'announcementBanner', 'updatedByUid', 'updatedAt']) &&
+                       isValidSystemSettings(incoming());
+
+      allow update: if isAdmin() &&
+                       configId == 'config' &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       isValidSystemSettings(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['peakHoursLabel', 'priorityLaneEnabled', 'walkInOpen', 'maxDailyPerService', 'appointmentGraceMinutes', 'announcementBanner', 'updatedByUid', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

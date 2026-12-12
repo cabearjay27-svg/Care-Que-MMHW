@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">CareQueue</string>
+    <string name="tagline_hospital">Community Hospital &amp; Clinic Queuing</string>
+    <string name="choice_admin_login">Admin Login</string>
+    <string name="choice_admin_subtitle">Log in with your staff Company ID &amp; password</string>
+    <string name="choice_patient_login">Patient Login</string>
+    <string name="choice_patient_subtitle">Log in to view hospital queues &amp; get tickets</string>
+    <string name="choice_create_account">Create Account</string>
+    <string name="choice_create_subtitle">Create an Admin or Patient account first</string>
+    <string name="create_account_choice_title">Choose Account Type</string>
+    <string name="create_admin_account">Create Admin Account</string>
+    <string name="create_admin_subtitle">Register staff name, Company ID number &amp; password</string>
+    <string name="create_patient_account">Create Patient Account</string>
+    <string name="create_patient_subtitle">Register as Normal Patient, Senior Citizen, or PWD</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="admin_gate_title">Admin Login</string>
+    <string name="admin_gate_subtitle">Enter your Company ID and Password to start your recorded duty shift.</string>
+    <string name="patient_login_title">Patient Login</string>
+    <string name="patient_login_subtitle">Sign in with your created Patient account to access hospital services.</string>
+    <string name="patient_panel_title">Patient Service Desk</string>
+    <string name="admin_panel_title">Admin Control Center</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>
